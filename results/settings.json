@@ -1,0 +1,18 @@
+{
+  "median": 3,
+  "sigma": 0.0,
+  "cutoff": 12.0,
+  "low": 0.65,
+  "high": 1.12,
+  "background": 35,
+  "clip": 1.5,
+  "tile": 64,
+  "k": 0.4,
+  "scale": 1.5,
+  "window": 0,
+  "area": 4,
+  "opening": 1,
+  "closing": 1,
+  "color": "gray",
+  "limit": 1800
+}
