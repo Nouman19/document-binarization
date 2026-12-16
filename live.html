@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document binarization • CEN 444</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1340px;padding:28px;background:#f2f5f4;color:#132d40;font:16px/1.5 system-ui}
+header{border-bottom:2px solid #173c4c;margin-bottom:20px}strong,a{color:#006963}strong{font-size:13px;letter-spacing:.12em}h1{font: bold 36px/1.2 Georgia;margin:8px 0 20px}
+main{display:grid;grid-template-columns:245px 1fr;gap:24px}form,figure{margin:0;background:white;border:1px solid #d0dcda;border-radius:8px;padding:16px}form{align-self:start}label{display:block;font-size:14px;font-weight:600;margin-bottom:10px}
+select,input,button{display:block;width:100%;accent-color:#007569;margin-top:4px;padding:5px;font:inherit}button{cursor:pointer;background:#006963;color:white;border:none;border-radius:5px;padding:10px}output{float:right}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{padding:10px}img{width:100%;display:block;border:1px solid #eef0ed}figcaption{display:flex;justify-content:space-between;font-size:14px;padding:4px 0 9px;font-weight:600}#stats{display:block;margin:0 0 14px}small{display:block;margin-top:10px}
+@media(max-width:800px){main,#grid{grid-template-columns:1fr}body{padding:14px}}
+</style>
+<header><strong>CEN 444 &nbsp; / &nbsp; DIGITAL IMAGE PROCESSING</strong><h1>Document binarization</h1></header>
+<main><form id="controls">
+<label>Sample<select name="sample"><option>shadow</option><option>lamp</option><option>noise</option><option>motion</option><option>occlusion</option><option>clutter</option><option>scan</option></select></label>
+<label>Or open a local page<input type="file" id="photo" accept="image/png,image/jpeg"></label>
+<label>Color channel<select name="color"><option>gray</option><option>lab</option><option>value</option></select></label>
+<label>Median side<select name="median"><option>1</option><option selected>3</option><option>5</option></select></label>
+<label>Background side<select name="background"><option>1</option><option>15</option><option selected>35</option><option>61</option></select></label>
+<label>Window<select name="window"><option value="0">Automatic</option><option>15</option><option>31</option><option>51</option></select></label>
+<label>Sauvola k <output></output><input type="range" name="k" min="0.05" max="0.6" step="0.01" value="0.40"></label>
+<label>FFT cutoff <output></output><input type="range" name="cutoff" min="0" max="50" value="12"></label>
+<label>CLAHE clip <output></output><input type="range" name="clip" min="0" max="5" value="1.5" step=".1"></label>
+<label>Minimum ink area <output></output><input type="range" name="area" min="1" max="30" value="4"></label>
+<button>Run pipeline</button><small>Choose a sample to clear a local file. Set cutoff or clip to zero to skip that stage. Files stay on this computer.</small>
+</form><section><p id="stats" aria-live="polite"></p><div id="grid"></div></section></main>
+<script>
+const form=document.querySelector('form'),photo=document.querySelector('#photo'),grid=document.querySelector('#grid'),stats=document.querySelector('#stats');
+const labels={input:'Input',final:'Final mask',otsu:'Global Otsu',adaptive:'Adaptive Gaussian',gray:'Gray channel',median:'Denoised',homomorphic:'Homomorphic',background:'Background',flat:'Normalized',enhanced:'CLAHE',threshold:'Threshold map',raw:'Raw mask',sobel:'Sobel magnitude'};
+for(const e of form.querySelectorAll('[type=range]')){e.oninput=()=>e.previousElementSibling.value=e.value;e.oninput()}
+form.elements.sample.onchange=()=>photo.value='';
+async function run(event){
+ if(event)event.preventDefault();
+ stats.textContent='Processing…';grid.replaceChildren();
+ form.querySelector('button').disabled=true;
+ try{
+ const res=await fetch('/run?'+new URLSearchParams(new FormData(form)),{method:'POST',headers:{'X-Demo':'local'},body:photo.files[0]||null});
+ if(!res.ok)throw Error(await res.text());
+ const {info,images}=await res.json();
+ stats.textContent='Window '+info.window+' px   •   '+info.components+' components   •   '+(100*info.ink_fraction).toFixed(2)+'% ink   •   '+info.removed+' removed   •   Otsu level '+info.otsu_threshold;
+ for(const [key,title] of Object.entries(labels)){
+ const f=document.createElement('figure'),c=document.createElement('figcaption'),a=document.createElement('a'),i=new Image();
+ i.src='data:image/png;base64,'+images[key];i.alt=title;a.href=i.src;a.download=key+'.png';a.textContent='Save PNG';c.append(title,a);f.append(c,i);grid.append(f)}
+ }catch(e){stats.textContent=e.message}finally{form.querySelector('button').disabled=false}
+}
+form.onsubmit=run;run();
+</script></html>
